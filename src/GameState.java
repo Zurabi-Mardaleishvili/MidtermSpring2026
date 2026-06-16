@@ -37,13 +37,13 @@ public class GameState {
         }
         initializeDeck();
         Collections.shuffle(deck, random);
-        
+
         for (int i = 0; i < players.size(); i++) {
             for (int j = 0; j < 7; j++) {
                 hands.get(i).add(draw());
             }
         }
-        
+
         upCard = draw();
         while (new Card(upCard).isWild()) {
             discard.add(upCard);
@@ -75,7 +75,7 @@ public class GameState {
         }
     }
 
-    public String draw() {
+    private String draw() {
         if (deck.isEmpty()) {
             deck.addAll(discard);
             discard.clear();
@@ -85,6 +85,18 @@ public class GameState {
             return "W";
         }
         return deck.remove(0);
+    }
+
+//Draws a card from the deck into a player's hand and returns the drawn card.
+    public String drawToHand(int playerIndex) {
+        String card = draw();
+        addToHand(playerIndex, card);
+        return card;
+    }
+
+//Adds a known card to a player's hand. Used for dealing and for test setup.
+    public void addToHand(int playerIndex, String card) {
+        hands.get(playerIndex).add(card);
     }
 
     public void playCard(int playerIndex, int cardIndex) {
@@ -109,20 +121,29 @@ public class GameState {
         direction *= -1;
     }
 
-    // Getters and setters
-    public List<Player> getPlayers() { return players; }
+    public void addToScore(int playerIndex, int points) {
+        scores[playerIndex] += points;
+    }
+
+    // Read-only accessors. Collections are not handed out directly so callers
+    // cannot mutate game state behind the back of GameState.
+    public int getPlayerCount() { return players.size(); }
+    public Player getPlayer(int index) { return players.get(index); }
+    public String getPlayerName(int index) { return players.get(index).getName(); }
     public List<String> getPlayerNames() {
         List<String> names = new ArrayList<>();
         for (Player p : players) names.add(p.getName());
         return names;
     }
-    public List<List<String>> getHands() { return hands; }
+    public List<String> getHand(int index) { return Collections.unmodifiableList(hands.get(index)); }
+    public int getHandSize(int index) { return hands.get(index).size(); }
     public String getUpCard() { return upCard; }
     public String getCalledColor() { return calledColor; }
     public void setCalledColor(String color) { this.calledColor = color; }
     public int getCurrentPlayer() { return currentPlayer; }
     public int getDirection() { return direction; }
-    public int[] getScores() { return scores; }
-    public List<String> getDiscard() { return discard; }
-    public List<String> getDeck() { return deck; }
+    public int[] getScores() { return scores.clone(); }
+
+//Sets the active top card. Used by setup and tests to build a known position.
+    public void setUpCard(String upCard) { this.upCard = upCard; }
 }

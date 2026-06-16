@@ -10,7 +10,7 @@ public interface CardEffect {
 
     CardEffect REVERSE = (state, ui) -> {
         state.reverse();
-        if (state.getPlayers().size() == 2) {
+        if (state.getPlayerCount() == 2) {
             state.nextTurn();
             state.nextTurn();
         } else {
@@ -21,9 +21,9 @@ public interface CardEffect {
     CardEffect DRAW_TWO = (state, ui) -> {
         state.nextTurn();
         int victim = state.getCurrentPlayer();
-        String name = state.getPlayers().get(victim).getName();
-        state.getHands().get(victim).add(state.draw());
-        state.getHands().get(victim).add(state.draw());
+        String name = state.getPlayerName(victim);
+        state.drawToHand(victim);
+        state.drawToHand(victim);
         ui.printAction(name, "draws two");
         state.nextTurn();
     };
@@ -31,9 +31,9 @@ public interface CardEffect {
     CardEffect DRAW_FOUR = (state, ui) -> {
         state.nextTurn();
         int victim = state.getCurrentPlayer();
-        String name = state.getPlayers().get(victim).getName();
+        String name = state.getPlayerName(victim);
         for (int i = 0; i < 4; i++) {
-            state.getHands().get(victim).add(state.draw());
+            state.drawToHand(victim);
         }
         ui.printAction(name, "draws four");
         state.nextTurn();

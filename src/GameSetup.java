@@ -18,7 +18,7 @@ public class GameSetup {
     }
 
     public boolean isValid() {
-        int count = state.getPlayers().size();
+        int count = state.getPlayerCount();
         return count >= 2 && count <= 4;
     }
 }

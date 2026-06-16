@@ -45,17 +45,6 @@ public class Card {
         return representation.startsWith("W");
     }
 
-    public CardEffect getEffect() {
-        String rank = getRank();
-        switch (rank) {
-            case "SKIP": return CardEffect.SKIP;
-            case "REVERSE": return CardEffect.REVERSE;
-            case "DRAW_TWO": return CardEffect.DRAW_TWO;
-            case "WILD_DRAW_FOUR": return CardEffect.DRAW_FOUR;
-            default: return CardEffect.NORMAL;
-        }
-    }
-
     @Override
     public String toString() {
         return representation;
