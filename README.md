@@ -10,6 +10,7 @@ important game events are logged to a file so the CLI stays readable for players
 - **Java:** 17+ (built and tested with JDK 21)
 - **Tests:** JUnit 5, run by the build tool
 - **Logging:** `java.util.logging` to `uno.log`
+- **Persistence:** MyBatis + embedded H2 game-history database (see [`docs/database.md`](docs/database.md))
 - **Container:** multi-stage `Dockerfile`
 
 ## Project Layout
@@ -94,6 +95,8 @@ docker run --rm -it uno-cli --human --bots 2 --games 1
 | `--human`    | Add a human player (interactive)             |
 | `--quiet`    | Suppress per-turn CLI output                 |
 | `--seed N`   | Fixed RNG seed for reproducible games        |
+| `--no-persist`| Do not save this session to the history database |
+| `--history`  | Print game history and statistics, then exit |
 | `--self-test`| Run quick built-in sanity checks and exit    |
 | `--help`     | Print usage                                  |
 
@@ -129,6 +132,25 @@ Override the defaults with system properties:
 ```bash
 java -Duno.log.file=mygame.log -Duno.log.level=FINE -jar target/uno-cli.jar
 ```
+
+## Game History & Statistics
+
+Completed sessions are persisted to an embedded **H2** database via **MyBatis**.
+Each session stores its players, per-round winners and points, final per-player
+scores, the overall winner, and start/end timestamps. The database is created
+automatically at `./data/uno-history.mv.db` on first run — no setup required.
+
+View the recorded history and statistics at any time:
+
+```bash
+java -jar target/uno-cli.jar --history
+```
+
+This prints three reports: **recent games**, **player win counts**, and
+**highest scores**. Add `--no-persist` to any game run to skip saving it.
+
+Full details — schema, configuration, credentials handling, and how to run the
+persistence tests — are in [`docs/database.md`](docs/database.md).
 
 ## Rules
 

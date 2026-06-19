@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.midterm.uno.persistence.mapper.StatsMapper">
+
+<!--     Report: how many games each player has won (one score row per game/player). -->
+    <select id="winCountsByPlayer" resultType="PlayerWinCount">
+        SELECT p.name AS playerName,
+               CAST (SUM (CASE WHEN s.is_winner THEN 1 ELSE 0 END) AS BIGINT) AS wins,
+               CAST(COUNT(*) AS BIGINT)                     AS gamesPlayed
+        FROM players p
+        JOIN scores s ON s.player_id = p.id
+        GROUP BY p.id, p.name
+        ORDER BY wins DESC, gamesPlayed DESC, playerName ASC
+    </select>
+
+    <!-- Report: the highest single-game per-player scores recorded. -->
+    <select id="highestScores" resultType="HighScore">
+        SELECT p.name AS playerName,
+               s.total_score AS score,
+               s.game_id AS gameId,
+               g.ended_at AS endedAt
+        FROM scores s
+        JOIN players p ON p.id = s.player_id
+        JOIN games g ON g.id = s.game_id
+        ORDER BY s.total_score DESC, g.ended_at DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

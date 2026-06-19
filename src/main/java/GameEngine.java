@@ -9,6 +9,10 @@ public class GameEngine {
     private final Scorer scorer;
     private final CardEffectFactory effectFactory;
 
+    // Set when a round is won so playGame() can report it to the caller for
+    // persistence. Null until a player empties their hand.
+    private RoundOutcome lastOutcome;
+
     public GameEngine(GameState state, ConsoleUI ui) {
         this.state = state;
         this.ui = ui;
@@ -16,8 +20,11 @@ public class GameEngine {
         this.effectFactory = new CardEffectFactory();
     }
 
-    public void playGame() {
+// Plays one full round and returns its outcome (winner index and points),
+// or null if the safety limit was hit before anyone won.
+    public RoundOutcome playGame() {
         state.resetGame();
+        lastOutcome = null;
         LOG.info("Game start: " + state.getPlayerCount() + " players, up card "
                 + state.getUpCard() + ", first turn " + state.getPlayerName(state.getCurrentPlayer()));
 
@@ -25,11 +32,12 @@ public class GameEngine {
         while (guard < 3000) {
             guard++;
             if (playTurn()) {
-                return;
+                return lastOutcome;
             }
         }
         LOG.warning("Game end: stopped at safety limit after " + guard + " turns");
         ui.printMessage("Game stopped at safety limit.");
+        return null;
     }
 
 
@@ -103,6 +111,7 @@ public class GameEngine {
         if (hand.isEmpty()) {
             int points = scorer.scoreRound(state, currentIdx);
             state.addToScore(currentIdx, points);
+            lastOutcome = new RoundOutcome(currentIdx, points);
             LOG.info("Round end: " + name + " won the round and scored " + points + " points");
             ui.printWin(name, points);
             return true;

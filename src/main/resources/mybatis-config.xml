@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE configuration
+        PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-config.dtd">
+<configuration>
+
+    <settings>
+        <!-- Map snake_case columns (started_at) to camelCase fields (startedAt). -->
+        <setting name="mapUnderscoreToCamelCase" value="true"/>
+    </settings>
+
+    <typeAliases>
+        <package name="com.midterm.uno.persistence.model"/>
+    </typeAliases>
+
+    <!-- Connection values are placeholders. They are supplied at runtime by
+         MyBatisSessionFactory from database.properties plus any system-property
+         or environment overrides, so no credentials live in this file. -->
+    <environments default="development">
+        <environment id="development">
+            <transactionManager type="JDBC"/>
+            <dataSource type="POOLED">
+                <property name="driver" value="${db.driver}"/>
+                <property name="url" value="${db.url}"/>
+                <property name="username" value="${db.username}"/>
+                <property name="password" value="${db.password}"/>
+            </dataSource>
+        </environment>
+    </environments>
+
+    <mappers>
+        <mapper resource="mappers/PlayerMapper.xml"/>
+        <mapper resource="mappers/GameMapper.xml"/>
+        <mapper resource="mappers/RoundMapper.xml"/>
+        <mapper resource="mappers/ScoreMapper.xml"/>
+        <mapper resource="mappers/StatsMapper.xml"/>
+    </mappers>
+
+</configuration>

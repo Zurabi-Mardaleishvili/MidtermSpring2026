@@ -1,3 +1,6 @@
 out/
 target/
 *.log
+
+# Local H2 game-history database (created at runtime, see docs/database.md)
+data/

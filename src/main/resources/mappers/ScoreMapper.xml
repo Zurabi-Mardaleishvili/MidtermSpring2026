@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.midterm.uno.persistence.mapper.ScoreMapper">
+
+    <insert id="insert" parameterType="ScoreRecord"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO scores (game_id, player_id, total_score, is_winner)
+        VALUES (#{gameId}, #{playerId}, #{totalScore}, #{winner})
+    </insert>
+
+    <select id="findByGameId" resultType="ScoreRecord">
+        SELECT s.id AS id,
+               s.game_id AS gameId,
+               s.player_id AS playerId,
+               s.total_score AS totalScore,
+               s.is_winner AS winner,
+               p.name AS playerName
+        FROM scores s
+        JOIN players p ON p.id = s.player_id
+        WHERE s.game_id = #{gameId}
+        ORDER BY s.total_score DESC, p.name ASC
+    </select>
+
+</mapper>

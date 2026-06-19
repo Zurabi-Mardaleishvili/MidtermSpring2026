@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.midterm.uno.persistence.mapper.GameMapper">
+
+    <insert id="insert" parameterType="GameRecord"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO games (started_at, ended_at, total_rounds, seed, winner_player_id)
+        VALUES (#{startedAt}, #{endedAt}, #{totalRounds}, #{seed}, #{winnerPlayerId})
+    </insert>
+
+    <select id="findById" resultType="GameRecord">
+        SELECT id, started_at, ended_at, total_rounds, seed, winner_player_id
+        FROM games
+        WHERE id = #{id}
+    </select>
+
+    <!-- Report: recent games, newest first, with the winner's name resolved. -->
+    <select id="findRecentGames" resultType="GameSummary">
+        SELECT g.id AS gameId,
+               g.started_at AS startedAt,
+               g.ended_at AS endedAt,
+               g.total_rounds AS totalRounds,
+               p.name AS winnerName
+        FROM games g
+        LEFT JOIN players p ON p.id = g.winner_player_id
+        ORDER BY g.ended_at DESC, g.id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>
