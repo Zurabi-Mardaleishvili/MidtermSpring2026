@@ -1,0 +1,8 @@
+target/
+out/
+*.log
+.git/
+.idea/
+*.iml
+docs/
+scripts/

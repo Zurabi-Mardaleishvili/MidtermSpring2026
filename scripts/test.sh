@@ -1,6 +1,5 @@
 #!/usr/bin/env sh
 set -eu
 
-scripts/compile.sh
-java -cp out Main --self-test
-java -cp out CharacterizationTests
+# Runs the characterization tests through Maven.
+mvn -q test

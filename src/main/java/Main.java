@@ -1,7 +1,10 @@
 import java.util.Random;
 import java.util.Scanner;
+import java.util.logging.Logger;
 
 public class Main {
+    private static final Logger LOG = GameLog.get();
+
     static GameState state;
     static ConsoleUI ui;
     static boolean quiet = false;
@@ -46,11 +49,15 @@ public class Main {
             return;
         }
 
+        LOG.info("Session start: " + games + " game(s), " + state.getPlayerCount()
+                + " players, seed " + seed);
+
         for (int g = 1; g <= games; g++) {
             ui.printMessage("\n=== Game " + g + " ===");
             engine.playGame();
         }
 
+        LOG.info("Session end: all " + games + " game(s) complete");
         ui.printFinalScores(state.getPlayerNames(), state.getScores());
     }
 

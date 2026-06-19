@@ -2,83 +2,69 @@ import java.util.List;
 import java.util.Random;
 import java.util.Scanner;
 
+import org.junit.jupiter.api.Test;
+
 //Characterization tests for the current UNO behavior.
+//Converted to JUnit 5 so they run through Maven (`mvn test`) with no manual
 public class CharacterizationTests {
-    public static void main(String[] args) {
-        // Rule and card characterization
-        testMatchingByColor();
-        testMatchingByNumber();
-        testMatchingByActionType();
-        testWildBehavior();
-        testWildDrawFourBehavior();
-        testSkipRank();
-        testReverseRank();
-        testDrawTwoRank();
-        testScoringValues();
 
-        // Action-card effects executed directly through GameEngine
-        testSkipThroughEngine();
-        testReverseThroughEngine();
-        testDrawTwoThroughEngine();
-        testWildDrawFourThroughEngine();
-
-        // Scoring and an input edge case
-        testScoringThroughEngine();
-        testScorerInIsolation();
-        testInvalidIndexPenaltyThroughEngine();
-
-        System.out.println("All characterization tests passed!");
-    }
-
-    static void assertEquals(Object expected, Object actual, String message) {
+    private static void assertEquals(Object expected, Object actual, String message) {
         if (!expected.equals(actual)) {
-            throw new RuntimeException("Assertion failed: " + message + ". Expected: " + expected + ", Actual: " + actual);
+            throw new AssertionError("Assertion failed: " + message + ". Expected: " + expected + ", Actual: " + actual);
         }
     }
 
     // Rule and card characterization
-
-    static void testMatchingByColor() {
+    @Test
+    void testMatchingByColor() {
         assertEquals(true, GameRules.isLegal("R5", "R2", ""), "R5 should be legal on R2");
         assertEquals(true, GameRules.isLegal("B+2", "BS", ""), "B+2 should be legal on BS");
         assertEquals(false, GameRules.isLegal("G1", "R2", ""), "G1 should NOT be legal on R2");
     }
 
-    static void testMatchingByNumber() {
+    @Test
+    void testMatchingByNumber() {
         assertEquals(true, GameRules.isLegal("G5", "R5", ""), "G5 should be legal on R5");
         assertEquals(true, GameRules.isLegal("Y0", "B0", ""), "Y0 should be legal on B0");
     }
 
-    static void testMatchingByActionType() {
+    @Test
+    void testMatchingByActionType() {
         assertEquals(true, GameRules.isLegal("GS", "RS", ""), "GS should be legal on RS");
         assertEquals(true, GameRules.isLegal("B+2", "G+2", ""), "B+2 should be legal on G+2");
         assertEquals(true, GameRules.isLegal("YR", "BR", ""), "YR should be legal on BR");
     }
 
-    static void testWildBehavior() {
+    @Test
+    void testWildBehavior() {
         assertEquals(true, GameRules.isLegal("W", "R5", ""), "W should be legal on R5");
         assertEquals(true, GameRules.isLegal("B3", "W", "B"), "B3 should be legal on W when B is called");
         assertEquals(false, GameRules.isLegal("R3", "W", "B"), "R3 should NOT be legal on W when B is called");
     }
 
-    static void testWildDrawFourBehavior() {
+    @Test
+    void testWildDrawFourBehavior() {
         assertEquals(true, GameRules.isLegal("W4", "R5", ""), "W4 should be legal on R5");
         assertEquals(true, GameRules.isLegal("G2", "W4", "G"), "G2 should be legal on W4 when G is called");
     }
 
-    static void testSkipRank() {
+    @Test
+    void testSkipRank() {
         assertEquals("SKIP", new Card("RS").getRank(), "RS rank should be SKIP");
     }
 
-    static void testReverseRank() {
+    @Test
+    void testReverseRank() {
         assertEquals("REVERSE", new Card("BR").getRank(), "BR rank should be REVERSE");
     }
 
-    static void testDrawTwoRank() {
+    @Test
+    void testDrawTwoRank() {
         assertEquals("DRAW_TWO", new Card("Y+2").getRank(), "Y+2 rank should be DRAW_TWO");
     }
 
-    static void testScoringValues() {
+    @Test
+    void testScoringValues() {
         assertEquals(5, new Card("R5").getPoints(), "R5 points should be 5");
         assertEquals(20, new Card("GS").getPoints(), "GS points should be 20");
         assertEquals(20, new Card("BR").getPoints(), "BR points should be 20");
@@ -88,8 +74,8 @@ public class CharacterizationTests {
     }
 
     // Action-card effects executed directly through GameEngine
-
-    static void testSkipThroughEngine() {
+    @Test
+    void testSkipThroughEngine() {
         GameState state = threePlayerState(new ScriptedPlayer("P0", 0, "R"));
         state.addToHand(0, "RS");
         state.addToHand(0, "R1"); // keep a card so the game continues and the effect runs
@@ -102,7 +88,8 @@ public class CharacterizationTests {
         assertEquals(1, state.getHandSize(0), "P0 should have one card left after playing skip");
     }
 
-    static void testReverseThroughEngine() {
+    @Test
+    void testReverseThroughEngine() {
         GameState state = threePlayerState(new ScriptedPlayer("P0", 0, "R"));
         state.addToHand(0, "RR");
         state.addToHand(0, "R1");
@@ -114,7 +101,8 @@ public class CharacterizationTests {
         assertEquals(2, state.getCurrentPlayer(), "reverse with 3 players should move backward to P2");
     }
 
-    static void testDrawTwoThroughEngine() {
+    @Test
+    void testDrawTwoThroughEngine() {
         GameState state = threePlayerState(new ScriptedPlayer("P0", 0, "R"));
         state.addToHand(0, "R+2");
         state.addToHand(0, "R1");
@@ -126,7 +114,8 @@ public class CharacterizationTests {
         assertEquals(2, state.getCurrentPlayer(), "draw two should also skip the victim's turn");
     }
 
-    static void testWildDrawFourThroughEngine() {
+    @Test
+    void testWildDrawFourThroughEngine() {
         GameState state = threePlayerState(new ScriptedPlayer("P0", 0, "G"));
         state.addToHand(0, "W4");
         state.addToHand(0, "R1");
@@ -141,7 +130,8 @@ public class CharacterizationTests {
 
     // Scoring and an input edge case
 
-    static void testScoringThroughEngine() {
+    @Test
+    void testScoringThroughEngine() {
         GameState state = threePlayerState(new ScriptedPlayer("P0", 0, "R"));
         state.addToHand(0, "R5");  // P0's only card. playing it wins the round
         state.addToHand(1, "GS");  // 20
@@ -155,7 +145,8 @@ public class CharacterizationTests {
         assertEquals(77, state.getScores()[0], "winner scores the sum of opponents' cards (20+7+50)");
     }
 
-    static void testScorerInIsolation() {
+    @Test
+    void testScorerInIsolation() {
         GameState state = threePlayerState(new ScriptedPlayer("P0", 0, "R"));
         state.addToHand(1, "Y9");   // 9
         state.addToHand(2, "B+2");  // 20
@@ -163,7 +154,8 @@ public class CharacterizationTests {
         assertEquals(29, new Scorer().scoreRound(state, 0), "scorer sums the non-winner hands");
     }
 
-    static void testInvalidIndexPenaltyThroughEngine() {
+    @Test
+    void testInvalidIndexPenaltyThroughEngine() {
         // an out-of-range index costs a penalty card and the turn.
         GameState state = threePlayerState(new ScriptedPlayer("P0", 5, "R")); // index 5 is invalid
         state.addToHand(0, "R5"); // only one card (index 0)

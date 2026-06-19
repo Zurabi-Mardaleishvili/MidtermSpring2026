@@ -1,6 +1,9 @@
 import java.util.List;
+import java.util.logging.Logger;
 
 public class GameEngine {
+    private static final Logger LOG = GameLog.get();
+
     private final GameState state;
     private final ConsoleUI ui;
     private final Scorer scorer;
@@ -15,6 +18,8 @@ public class GameEngine {
 
     public void playGame() {
         state.resetGame();
+        LOG.info("Game start: " + state.getPlayerCount() + " players, up card "
+                + state.getUpCard() + ", first turn " + state.getPlayerName(state.getCurrentPlayer()));
 
         int guard = 0;
         while (guard < 3000) {
@@ -23,6 +28,7 @@ public class GameEngine {
                 return;
             }
         }
+        LOG.warning("Game end: stopped at safety limit after " + guard + " turns");
         ui.printMessage("Game stopped at safety limit.");
     }
 
@@ -36,6 +42,9 @@ public class GameEngine {
         String name = player.getName();
         List<String> hand = state.getHand(currentIdx);
 
+        LOG.info("Player turn: " + name + " (hand size " + hand.size()
+                + ", up card " + state.getUpCard() + ")");
+
         ui.printUpCard(state.getUpCard(), state.getCalledColor());
         ui.printHand(name, hand);
 
@@ -43,6 +52,7 @@ public class GameEngine {
 
         if (chosen == -1) {
             String drawn = state.drawToHand(currentIdx);
+            LOG.info("Card drawn: " + name + " drew " + drawn);
             ui.printDraw(name, drawn);
             if (GameRules.isLegal(drawn, state.getUpCard(), state.getCalledColor())
                     && player.shouldPlayDrawnCard(drawn, state.getUpCard(), state.getCalledColor())) {
@@ -56,6 +66,8 @@ public class GameEngine {
         }
 
         if (chosen >= hand.size()) {
+            LOG.warning("Invalid input: " + name + " selected out-of-range index " + chosen
+                    + " (hand size " + hand.size() + ")");
             ui.printPenalty(name, "selected an invalid index");
             state.drawToHand(currentIdx);
             state.nextTurn();
@@ -64,6 +76,9 @@ public class GameEngine {
 
         String cardRep = hand.get(chosen);
         if (!GameRules.isLegal(cardRep, state.getUpCard(), state.getCalledColor())) {
+            LOG.warning("Invalid input: " + name + " tried illegal card " + cardRep
+                    + " on up card " + state.getUpCard()
+                    + (state.getCalledColor().isEmpty() ? "" : " called " + state.getCalledColor()));
             ui.printPenalty(name, "tried illegal card " + cardRep);
             state.drawToHand(currentIdx);
             state.nextTurn();
@@ -72,10 +87,12 @@ public class GameEngine {
 
         Card card = new Card(cardRep);
         state.playCard(currentIdx, chosen);
+        LOG.info("Card played: " + name + " played " + cardRep);
         ui.printPlay(name, cardRep);
 
         if (card.isWild()) {
             state.setCalledColor(player.callColor(hand));
+            LOG.info("Card played: " + name + " called color " + state.getCalledColor());
             ui.printCall(name, state.getCalledColor());
         }
 
@@ -86,6 +103,7 @@ public class GameEngine {
         if (hand.isEmpty()) {
             int points = scorer.scoreRound(state, currentIdx);
             state.addToScore(currentIdx, points);
+            LOG.info("Round end: " + name + " won the round and scored " + points + " points");
             ui.printWin(name, points);
             return true;
         }
