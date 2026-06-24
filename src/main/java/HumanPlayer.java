@@ -33,4 +33,9 @@ public class HumanPlayer implements Player {
     public boolean shouldPlayDrawnCard(String drawnCard, String upCard, String calledColor) {
         return ui.askPlayDrawn(drawnCard);
     }
+
+    @Override
+    public boolean callUno() {
+        return ui.askUno();
+    }
 }

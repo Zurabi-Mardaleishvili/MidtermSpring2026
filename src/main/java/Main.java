@@ -21,23 +21,32 @@ public class Main {
 
     public static void main(String[] args) {
         int bots = 3;
-        int games = 1;
+        int games = 0;        // 0 means: play rounds until the target score is reached
+        int target = 500;     // multi-round match target (classic UNO target)
         boolean human = false;
         boolean persist = true;
         boolean history = false;
         long seed = System.currentTimeMillis();
+        String logFile = null;
+        String logLevel = null;
 
         for (int i = 0; i < args.length; i++) {
             if (args[i].equals("--bots") && i + 1 < args.length) {
                 bots = Integer.parseInt(args[++i]);
             } else if (args[i].equals("--games") && i + 1 < args.length) {
                 games = Integer.parseInt(args[++i]);
+            } else if (args[i].equals("--target") && i + 1 < args.length) {
+                target = Integer.parseInt(args[++i]);
             } else if (args[i].equals("--human")) {
                 human = true;
             } else if (args[i].equals("--quiet")) {
                 quiet = true;
             } else if (args[i].equals("--seed") && i + 1 < args.length) {
                 seed = Long.parseLong(args[++i]);
+            } else if (args[i].equals("--log-file") && i + 1 < args.length) {
+                logFile = args[++i];
+            } else if (args[i].equals("--log-level") && i + 1 < args.length) {
+                logLevel = args[++i];
             } else if (args[i].equals("--no-persist")) {
                 persist = false;
             } else if (args[i].equals("--history") || args[i].equals("--stats")) {
@@ -51,9 +60,17 @@ public class Main {
             }
         }
 
+        if (logFile != null || logLevel != null) {
+            GameLog.configure(
+                logFile != null ? logFile : System.getProperty("uno.log.file", "uno.log"),
+                logLevel != null ? logLevel : System.getProperty("uno.log.level", "INFO")
+            );
+        }
+
         // Report mode: print game history/statistics and exit without playing.
         if (history) {
             printHistory();
+            MyBatisSessionFactory.shutdown();
             return;
         }
 
@@ -69,25 +86,36 @@ public class Main {
             return;
         }
 
-        LOG.info("Session start: " + games + " game(s), " + state.getPlayerCount()
-                + " players, seed " + seed);
+        boolean toTarget = games <= 0;
+        LOG.info("Session start: " + (toTarget ? "match to " + target + " points" : games + " round(s)")
+                + ", " + state.getPlayerCount() + " players, seed " + seed);
 
         GameRecorder recorder = persist ? startRecorder(seed) : null;
 
-        for (int g = 1; g <= games; g++) {
-            ui.printMessage("\n=== Game " + g + " ===");
-            RoundOutcome outcome = engine.playGame();
-            if (recorder != null && outcome != null) {
+        Tournament tournament = new Tournament(engine, state, ui);
+        if (toTarget) {
+            int champion = tournament.playToTarget(target);
+            ui.printChampion(state.getPlayerName(champion), state.getScore(champion), target);
+        } else {
+            tournament.playFixedRounds(games);
+        }
+
+        // Persist each round after play so the engine/tournament never depend on
+        // the database. A persistence failure here cannot affect gameplay.
+        if (recorder != null) {
+            for (RoundOutcome outcome : tournament.getOutcomes()) {
                 recorder.recordRound(state.getPlayerName(outcome.winnerIndex()), outcome.points());
             }
         }
 
-        LOG.info("Session end: all " + games + " game(s) complete");
+        LOG.info("Session end: match complete");
         ui.printFinalScores(state.getPlayerNames(), state.getScores());
 
         if (recorder != null) {
             saveSession(recorder);
         }
+
+        MyBatisSessionFactory.shutdown();
     }
 
     // Builds the recorder and starts a session. Persistence failures never stop
@@ -135,17 +163,21 @@ public class Main {
     }
 
     static void printHelp() {
-        System.out.println("Usage: scripts/run.sh [--bots N] [--games N] [--human] [--quiet]");
-        System.out.println("                      [--seed N] [--no-persist] [--history] [--self-test]");
+        System.out.println("Usage: java -jar target/uno-cli.jar [--bots N] [--target N] [--games N] [--human]");
+        System.out.println("                                   [--quiet] [--seed N] [--no-persist] [--history]");
+        System.out.println("                                   [--log-file FILE] [--log-level LEVEL] [--self-test]");
         System.out.println();
-        System.out.println("  --bots N      number of bot players (default 3)");
-        System.out.println("  --games N     number of rounds to play in the session (default 1)");
-        System.out.println("  --human       add an interactive human player");
-        System.out.println("  --quiet       suppress per-turn output");
-        System.out.println("  --seed N      fixed RNG seed for reproducible games");
-        System.out.println("  --no-persist  do not save this session to the history database");
-        System.out.println("  --history     print game history and statistics, then exit");
-        System.out.println("  --self-test   run quick built-in checks and exit");
+        System.out.println("  --bots N          number of bot players (default 3)");
+        System.out.println("  --target N        play rounds until a player reaches N points (default 500)");
+        System.out.println("  --games N         instead play exactly N rounds (overrides --target)");
+        System.out.println("  --human           add an interactive human player");
+        System.out.println("  --quiet           suppress per-turn output");
+        System.out.println("  --seed N          fixed RNG seed for reproducible games");
+        System.out.println("  --no-persist      do not save this session to the history database");
+        System.out.println("  --history         print game history and statistics, then exit");
+        System.out.println("  --log-file FILE   redirect logs to FILE (default: uno.log)");
+        System.out.println("  --log-level LEVEL set log level (e.g. FINE, INFO, WARNING)");
+        System.out.println("  --self-test       run quick built-in checks and exit");
     }
 
 

@@ -21,19 +21,21 @@ public final class GameLog {
     //Returns the shared UNO logger, configuring handlers on first use.
     public static synchronized Logger get() {
         if (!configured) {
-            configure();
+            configure(System.getProperty("uno.log.file", "uno.log"),
+                      System.getProperty("uno.log.level", "INFO"));
             configured = true;
         }
         return Logger.getLogger(LOGGER_NAME);
     }
 
-    private static void configure() {
+// Reconfigures the logger with explicit file and level. Can be called
+// multiple times; existing handlers are replaced.
+    public static synchronized void configure(String fileName, String levelName) {
         Logger logger = Logger.getLogger(LOGGER_NAME);
         // Keep logs out of the player's terminal
         logger.setUseParentHandlers(false);
 
-        String fileName = System.getProperty("uno.log.file", "uno.log");
-        Level level = parseLevel(System.getProperty("uno.log.level", "INFO"));
+        Level level = parseLevel(levelName);
         logger.setLevel(level);
 
         // Avoid stacking duplicate handlers if reconfigured.
@@ -52,6 +54,7 @@ public final class GameLog {
             logger.setUseParentHandlers(true);
             logger.warning("Could not open log file '" + fileName + "': " + e.getMessage());
         }
+        configured = true;
     }
 
     private static Level parseLevel(String value) {

@@ -55,24 +55,7 @@ public class GameState {
     }
 
     private void initializeDeck() {
-        String[] colors = {"R", "Y", "G", "B"};
-        for (String c : colors) {
-            deck.add(c + "0");
-            for (int n = 1; n <= 9; n++) {
-                deck.add(c + n);
-                deck.add(c + n);
-            }
-            deck.add(c + "S");
-            deck.add(c + "S");
-            deck.add(c + "R");
-            deck.add(c + "R");
-            deck.add(c + "+2");
-            deck.add(c + "+2");
-        }
-        for (int i = 0; i < 4; i++) {
-            deck.add("W");
-            deck.add("W4");
-        }
+        deck.addAll(Deck.standard());
     }
 
     private String draw() {
@@ -143,6 +126,32 @@ public class GameState {
     public int getCurrentPlayer() { return currentPlayer; }
     public int getDirection() { return direction; }
     public int[] getScores() { return scores.clone(); }
+    public int getScore(int index) { return scores[index]; }
+
+    // One-card ("UNO") state detection: true when the player holds exactly one
+    // card. Used by the engine to know when a UNO call is required.
+    public boolean isAtUno(int index) { return hands.get(index).size() == 1; }
+
+    // Multi-round support: has any player reached the target score, and who is
+    // currently leading. getLeader() breaks ties toward the lowest index.
+    public boolean anyReachedTarget(int target) {
+        for (int i = 0; i < players.size(); i++) {
+            if (scores[i] >= target) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public int getLeader() {
+        int leader = 0;
+        for (int i = 1; i < players.size(); i++) {
+            if (scores[i] > scores[leader]) {
+                leader = i;
+            }
+        }
+        return leader;
+    }
 
 //Sets the active top card. Used by setup and tests to build a known position.
     public void setUpCard(String upCard) { this.upCard = upCard; }

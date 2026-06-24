@@ -104,10 +104,6 @@ public class GameEngine {
             ui.printCall(name, state.getCalledColor());
         }
 
-        if (hand.size() == 1) {
-            ui.printUno(name);
-        }
-
         if (hand.isEmpty()) {
             int points = scorer.scoreRound(state, currentIdx);
             state.addToScore(currentIdx, points);
@@ -117,7 +113,28 @@ public class GameEngine {
             return true;
         }
 
+        if (state.isAtUno(currentIdx)) {
+            handleUnoCall(player, name, currentIdx);
+        }
+
         effectFactory.effectFor(card).apply(state, ui);
         return false;
+    }
+
+    // Enforces the UNO call. A play that leaves the player holding exactly one
+    // card requires them to declare "UNO". If they fail to, they are caught and
+    // draw two penalty cards before play continues. The check runs immediately
+    // after the play that creates the one-card state; that timing rule is
+    // documented in docs/rules-supported.md.
+    private void handleUnoCall(Player player, String name, int playerIndex) {
+        if (player.callUno()) {
+            LOG.info("UNO called: " + name);
+            ui.printUno(name);
+        } else {
+            state.drawToHand(playerIndex);
+            state.drawToHand(playerIndex);
+            LOG.info("UNO penalty: " + name + " missed the UNO call and drew 2 cards");
+            ui.printUnoPenalty(name);
+        }
     }
 }

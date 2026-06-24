@@ -1,10 +1,18 @@
-# Midterm UNO CLI
+# UNO CLI
 
-This is a standalone CLI UNO-like game, packaged as a standard Maven project.
+This is a standalone command-line UNO game, packaged as a standard Maven project.
+It supports a fuller set of UNO rules - the action cards (Skip, Reverse, Draw
+Two), both wild cards, draw/pass play, the UNO call with a missed-call penalty,
+round scoring, and multi-round matches played to a target score.
 
-The code is organized into small domain classes (cards, rules, game state, engine,
-players, console UI, scoring). Gameplay output goes to the terminal (stdout) while
-important game events are logged to a file so the CLI stays readable for players.
+The code is organized into small domain classes (cards, deck, rules, game state,
+engine, players, console UI, scoring, multi-round tournament). Gameplay output
+goes to the terminal (stdout) while important game events are logged to a file so
+the CLI stays readable for players.
+
+**Rules and design:** see [`docs/rules-supported.md`](docs/rules-supported.md)
+for the rule-by-rule support list (and the variants used) and
+[`docs/final-report.md`](docs/final-report.md) for the project report.
 
 - **Build tool:** Maven (`pom.xml`)
 - **Java:** 17+ (built and tested with JDK 21)
@@ -50,22 +58,30 @@ Use `mvn package -DskipTests` to skip tests.
 
 ### Local Run
 
-Run the packaged jar:
+Run the packaged jar. With no `--games` flag the game plays a full match -
+rounds repeat until a player reaches the target score (default 500):
 
 ```bash
+java -jar target/uno-cli.jar --bots 3 --quiet
+```
+
+Play a shorter match to a lower target, or a fixed number of rounds:
+
+```bash
+java -jar target/uno-cli.jar --bots 3 --target 200 --quiet
 java -jar target/uno-cli.jar --bots 3 --games 5 --quiet
 ```
 
 Or run directly through Maven without packaging:
 
 ```bash
-mvn exec:java -Dexec.args="--bots 3 --games 5 --quiet"
+mvn exec:java -Dargs="--bots 3 --target 200 --quiet"
 ```
 
 Interactive game (you play against bots):
 
 ```bash
-java -jar target/uno-cli.jar --human --bots 2 --games 1
+java -jar target/uno-cli.jar --human --bots 2
 ```
 
 ### Docker Build
@@ -90,15 +106,23 @@ docker run --rm -it uno-cli --human --bots 2 --games 1
 
 | Flag         | Description                                  |
 |--------------|----------------------------------------------|
-| `--bots N`   | Number of bot players                        |
-| `--games N`  | Number of games to play                      |
+| `--bots N`   | Number of bot players (default 3)            |
+| `--target N` | Play rounds until a player reaches N points (default 500) |
+| `--games N`  | Instead play exactly N rounds (overrides `--target`) |
 | `--human`    | Add a human player (interactive)             |
 | `--quiet`    | Suppress per-turn CLI output                 |
 | `--seed N`   | Fixed RNG seed for reproducible games        |
 | `--no-persist`| Do not save this session to the history database |
 | `--history`  | Print game history and statistics, then exit |
 | `--self-test`| Run quick built-in sanity checks and exit    |
+| `--log-file FILE`| Redirect logs to FILE (default: uno.log)          |
+| `--log-level LVL` | Set log level (e.g. FINE, INFO, WARNING)             |
 | `--help`     | Print usage                                  |
+
+> **Players:** UNO needs 2–4 players. The recommended setups are the default
+> three bots or `--human --bots 2`. Two-player bot-vs-bot rounds can occasionally
+> cycle and be ended by a safety limit - see the limitations note in
+> [`docs/rules-supported.md`](docs/rules-supported.md).
 
 Card input examples (interactive mode):
 
@@ -127,10 +151,16 @@ Logs are written to `uno.log` in the working directory (appended across runs)
 so they never interfere with player-facing CLI output. Only game data (player
 names, card codes, events) is logged. No machine-specific paths.
 
-Override the defaults with system properties:
+Override the defaults with command-line flags:
 
 ```bash
-java -Duno.log.file=mygame.log -Duno.log.level=FINE -jar target/uno-cli.jar
+java -jar target/uno-cli.jar --log-file mygame.log --log-level FINE
+```
+
+Or via system properties (note that some shells may require quoting properties with dots):
+
+```bash
+java "-Duno.log.file=mygame.log" "-Duno.log.level=FINE" -jar target/uno-cli.jar
 ```
 
 ## Game History & Statistics
@@ -154,7 +184,15 @@ persistence tests — are in [`docs/database.md`](docs/database.md).
 
 ## Rules
 
-See `docs/rules.html` for the implemented game rules.
+- [`docs/rules-supported.md`](docs/rules-supported.md) - the authoritative,
+  rule-by-rule list of what is supported and which variants are used.
+- [`docs/final-report.md`](docs/final-report.md) - project report (rules,
+  gameplay, architecture, tests, limitations).
+- `docs/rules.html` - earlier visual rules summary from the midterm.
+
+During interactive play you choose a card by index or code, type `draw` to draw,
+call a color after a wild, and answer `Call UNO? y/n` when you reach one card
+(forgetting costs a two-card penalty).
 
 ## Midterm Materials
 

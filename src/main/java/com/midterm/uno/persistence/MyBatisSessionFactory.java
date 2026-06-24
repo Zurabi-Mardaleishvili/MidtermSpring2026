@@ -136,4 +136,18 @@ public final class MyBatisSessionFactory {
             parent.mkdirs();
         }
     }
+
+// Explicitly shuts down the database. For H2, this sends the SHUTDOWN
+// command to ensure background threads (like AUTO_SERVER) are stopped.
+    public static void shutdown() {
+        if (defaultFactory == null) {
+            return;
+        }
+        try (SqlSession session = defaultFactory.openSession();
+             Connection conn = session.getConnection()) {
+            conn.createStatement().execute("SHUTDOWN");
+        } catch (Exception e) {
+
+        }
+    }
 }

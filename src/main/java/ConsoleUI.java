@@ -46,6 +46,12 @@ public class ConsoleUI {
         }
     }
 
+    public void printUnoPenalty(String name) {
+        if (!quiet) {
+            System.out.println(name + " forgot to call UNO and draws 2 penalty cards.");
+        }
+    }
+
     public void printWin(String name, int points) {
         if (!quiet) {
             System.out.println(name + " wins and scores " + points);
@@ -115,6 +121,31 @@ public class ConsoleUI {
         System.out.print("Play drawn card " + drawn + "? y/n: ");
         String answer = scanner.nextLine();
         return answer.equalsIgnoreCase("y") || answer.equalsIgnoreCase("yes");
+    }
+
+    // Asks the human whether they want to call UNO now that they are down to one
+    // card. Anything other than an explicit "yes" misses the call (and is
+    // penalized), which mirrors the real-game pressure of remembering to shout.
+    public boolean askUno() {
+        System.out.print("You have one card left. Call UNO? y/n: ");
+        String answer = scanner.nextLine();
+        return answer.equalsIgnoreCase("y") || answer.equalsIgnoreCase("yes");
+    }
+
+    // Running standings printed after each round so players can follow the race
+    // to the target score.
+    public void printRoundScores(List<String> names, int[] scores) {
+        if (!quiet) {
+            System.out.println("Scores so far:");
+            for (int i = 0; i < names.size(); i++) {
+                System.out.println("  " + names.get(i) + ": " + scores[i]);
+            }
+        }
+    }
+
+    public void printChampion(String name, int score, int target) {
+        System.out.println("\n*** " + name + " reaches " + score
+                + " points and wins the match! (target " + target + ") ***");
     }
 
     public void printFinalScores(List<String> names, int[] scores) {

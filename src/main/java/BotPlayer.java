@@ -72,4 +72,9 @@ public class BotPlayer implements Player {
     public boolean shouldPlayDrawnCard(String drawnCard, String upCard, String calledColor) {
         return true; // Bots always play if legal (as per rules/existing behavior)
     }
+
+    @Override
+    public boolean callUno() {
+        return true; // Bots are diligent and always remember to call UNO.
+    }
 }
